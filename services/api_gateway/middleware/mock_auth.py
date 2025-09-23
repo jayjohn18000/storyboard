@@ -38,6 +38,10 @@ class MockAuthMiddleware(BaseHTTPMiddleware):
         request.state.user_email = "jaylen.johnson@gmail.com"
         request.state.user_name = "Jaylen Johnson"
         
+        # Add mode enforcement state
+        request.state.current_mode = "demonstrative"  # Default mode
+        request.state.sandbox_features = ["evidence_upload", "case_creation", "storyboard_editing"]
+        
         # Continue to next middleware/handler
         response = await call_next(request)
         return response
@@ -103,10 +107,9 @@ def require_permission(required_permission: str):
 def requires(permission: str):
     """Decorator to require specific permission (mock - always passes)."""
     def decorator(func):
-        async def wrapper(*args, **kwargs):
-            # Mock implementation - always allow access
-            return await func(*args, **kwargs)
-        return wrapper
+        # For mock auth, just return the original function unchanged
+        # This preserves the function signature for FastAPI
+        return func
     return decorator
 
 

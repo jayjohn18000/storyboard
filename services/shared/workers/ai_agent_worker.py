@@ -85,8 +85,7 @@ class AIAgentWorker:
             self.logger.info("Stopping AI agent worker")
             self.worker.shutdown()
         
-        if self.client:
-            await self.client.close()
+        # Temporal clients don't need explicit closure
     
     async def health_check(self) -> bool:
         """Check if the worker is healthy."""

@@ -52,12 +52,26 @@ class ServiceLogger:
     
     def _log_with_context(self, level: int, message: str, **kwargs):
         """Log message with service context."""
+        # Separate logging parameters from extra context
+        log_params = {}
+        extra_context = {}
+        
+        # Known logging parameters that shouldn't go in extra
+        log_param_names = {'exc_info', 'stack_info', 'stacklevel', 'extra'}
+        
+        for key, value in kwargs.items():
+            if key in log_param_names:
+                log_params[key] = value
+            else:
+                extra_context[key] = value
+        
         extra = {
             "service": self.service_name,
             "correlation_id": get_correlation_id(),
-            **kwargs
+            **extra_context
         }
-        self.logger.log(level, message, extra=extra)
+        
+        self.logger.log(level, message, extra=extra, **log_params)
     
     def debug(self, message: str, **kwargs):
         """Log debug message."""

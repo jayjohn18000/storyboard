@@ -60,6 +60,10 @@ class StorageService(Protocol):
     async def delete_object(self, object_id: str) -> bool:
         """Delete object (only if not WORM locked)."""
         ...
+    
+    async def health_check(self) -> bool:
+        """Check if storage backend is healthy and accessible."""
+        ...
 
 
 class StorageInterface(ABC):
@@ -102,6 +106,11 @@ class StorageInterface(ABC):
     @abstractmethod
     async def delete_object(self, object_id: str) -> bool:
         """Delete object (only if not WORM locked)."""
+        pass
+    
+    @abstractmethod
+    async def health_check(self) -> bool:
+        """Check if storage backend is healthy and accessible."""
         pass
 
 

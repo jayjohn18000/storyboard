@@ -223,3 +223,22 @@ class LocalStorage(StorageInterface):
             raise
         except Exception as e:
             raise StorageError(f"Failed to delete object: {e}")
+    
+    async def health_check(self) -> bool:
+        """Check if local storage is healthy and accessible."""
+        try:
+            # Check if base path exists and is writable
+            self.base_path.mkdir(parents=True, exist_ok=True)
+            
+            # Try to create a test file
+            test_path = self.base_path / ".health_check"
+            async with aiofiles.open(test_path, "w") as f:
+                await f.write("health_check")
+            
+            # Clean up test file
+            if test_path.exists():
+                test_path.unlink()
+            
+            return True
+        except Exception as e:
+            return False

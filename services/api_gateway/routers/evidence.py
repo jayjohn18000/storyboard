@@ -7,7 +7,7 @@ from datetime import datetime
 
 from ...shared.models.evidence import Evidence, EvidenceMetadata, EvidenceType, EvidenceStatus
 from ...shared.http_client import get_http_client
-from ...shared.config import get_service_url
+from ...shared.config import config
 from ...shared.database import get_db_session
 from ...shared.services.database_service import DatabaseService
 from ..middleware.mock_auth import requires
@@ -113,7 +113,7 @@ async def upload_evidence(
     try:
         # Get HTTP client and evidence service URL
         http_client = get_http_client()
-        evidence_url = get_service_url("evidence")
+        evidence_url = config.service.evidence_service_url
         
         # Prepare form data for evidence service
         form_data = {
@@ -228,7 +228,7 @@ async def list_evidence(
     try:
         # Get HTTP client and evidence service URL
         http_client = get_http_client()
-        evidence_url = get_service_url("evidence")
+        evidence_url = config.service.evidence_service_url
         
         # Build query parameters
         params = {
@@ -332,7 +332,7 @@ async def get_evidence(
     try:
         # Get HTTP client and evidence service URL
         http_client = get_http_client()
-        evidence_url = get_service_url("evidence")
+        evidence_url = config.service.evidence_service_url
         
         # Make HTTP call to evidence service
         response = await http_client.get(
@@ -551,7 +551,7 @@ async def apply_worm_lock(
     try:
         # Get HTTP client and evidence service URL
         http_client = get_http_client()
-        evidence_url = get_service_url("evidence")
+        evidence_url = config.service.evidence_service_url
         
         # Make HTTP call to evidence service
         response = await http_client.post(
@@ -593,7 +593,7 @@ async def commit_evidence(
     try:
         # Get HTTP client and evidence service URL
         http_client = get_http_client()
-        evidence_url = get_service_url("evidence")
+        evidence_url = config.service.evidence_service_url
         
         # Make HTTP call to evidence service
         response = await http_client.post(
@@ -644,7 +644,7 @@ async def download_evidence(
     try:
         # Get HTTP client and evidence service URL
         http_client = get_http_client()
-        evidence_url = get_service_url("evidence")
+        evidence_url = config.service.evidence_service_url
         
         # Make HTTP call to evidence service to get file data
         response = await http_client.get(

@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 import uvicorn
 
 from .routers import cases, evidence, storyboards, renders, export, health, auth
-from .middleware import auth, mode_enforcer, audit
+from .middleware import auth as auth_middleware, mode_enforcer, audit
 from ..shared.policy.middleware import PolicyMiddleware
 from ..shared.utils.monitoring import MonitoringSetup, MetricsCollector, ReadinessChecker
 from ..shared.middleware.request_context import RequestContextMiddleware

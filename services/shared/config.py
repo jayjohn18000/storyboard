@@ -17,12 +17,12 @@ from pydantic.networks import AnyUrl
 class ServiceConfig(BaseSettings):
     """Configuration for service URLs and discovery."""
     
-    # Service URLs - Required in non-development environments
-    api_gateway_url: str = Field(default="http://localhost:8000")
-    evidence_service_url: str = Field(default="http://localhost:8001")
-    storyboard_service_url: str = Field(default="http://localhost:8002")
-    timeline_service_url: str = Field(default="http://localhost:8003")
-    render_service_url: str = Field(default="http://localhost:8004")
+    # Service URLs - Use Docker service names by default
+    api_gateway_url: str = Field(default="http://api-gateway:8000")
+    evidence_service_url: str = Field(default="http://evidence-processor:8001")
+    storyboard_service_url: str = Field(default="http://storyboard-service:8002")
+    timeline_service_url: str = Field(default="http://timeline-compiler:8003")
+    render_service_url: str = Field(default="http://render-orchestrator:8004")
     
     # Service ports (for validation)
     api_gateway_port: int = Field(default=8000)

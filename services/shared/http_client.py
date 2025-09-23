@@ -19,9 +19,34 @@ from tenacity import (
     wait_exponential,
     retry_if_exception_type,
     before_sleep_log,
+    RetryCallState,
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _log_retry_attempt(retry_state: RetryCallState):
+    """Custom retry logging with target host and attempt information."""
+    url = retry_state.kwargs.get('url', 'unknown')
+    attempt = retry_state.attempt_number
+    exception = retry_state.outcome.exception() if retry_state.outcome else None
+    
+    # Extract host from URL for cleaner logging
+    try:
+        parsed_url = urlparse(url)
+        target_host = f"{parsed_url.netloc}"
+    except Exception:
+        target_host = url
+    
+    logger.warning(
+        f"Retrying {retry_state.fn.__name__} in {retry_state.next_action.sleep} seconds as it raised {type(exception).__name__}: {exception}",
+        extra={
+            "target_host": target_host,
+            "attempt": attempt,
+            "url": url,
+            "exception_type": type(exception).__name__ if exception else None,
+        }
+    )
 
 
 class CircuitBreakerError(Exception):
@@ -170,12 +195,12 @@ class ResilientHTTPClient:
         retries_val = retries or self.retries
         backoff_val = backoff or self.backoff
         
-        # Configure retry strategy
+        # Configure retry strategy with improved logging
         retry_strategy = retry(
             stop=stop_after_attempt(retries_val + 1),
             wait=wait_exponential(multiplier=backoff_val, min=backoff_val, max=10),
             retry=retry_if_exception_type((httpx.TimeoutException, httpx.ConnectError, httpx.HTTPStatusError)),
-            before_sleep=before_sleep_log(logger, logging.WARNING),
+            before_sleep=_log_retry_attempt,
         )
         
         start_time = time.time()

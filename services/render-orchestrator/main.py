@@ -12,6 +12,7 @@ from typing import Optional, Dict, Any
 
 from ..shared.utils.monitoring import MonitoringSetup, MetricsCollector, ReadinessChecker
 from ..shared.middleware.request_context import RequestContextMiddleware
+from ..shared.middleware.correlation import CorrelationMiddleware
 from ..shared.config import config
 
 
@@ -79,6 +80,9 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
 )
+
+# Add correlation middleware (should be first to capture all requests)
+app.add_middleware(CorrelationMiddleware)
 
 # Add request context middleware
 app.add_middleware(RequestContextMiddleware, service_name="render-orchestrator")

@@ -23,7 +23,7 @@ async def init_database():
 
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     """Get database session."""
-    async with new_get_db() as session:
+    async for session in new_get_db():
         yield session
 
 

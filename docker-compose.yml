@@ -12,10 +12,11 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./database/schemas:/docker-entrypoint-initdb.d
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U legal_sim"]
+      test: ["CMD-SHELL", "pg_isready -U legal_sim -d legal_sim"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 10s
 
   redis:
     image: redis:7-alpine
@@ -28,6 +29,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 5s
 
   minio:
     image: minio/minio:latest
@@ -42,9 +44,10 @@ services:
       - minio_data:/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 30s
-      timeout: 20s
+      interval: 20s
+      timeout: 10s
       retries: 3
+      start_period: 10s
 
   # Policy and Auth Services
   opa:
@@ -82,6 +85,12 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7233/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
 
   # Core Services
   api-gateway:
@@ -95,16 +104,25 @@ services:
       - OTEL_TRACES_EXPORTER=none
       - OTEL_METRICS_EXPORTER=none
       - OTEL_SERVICE_NAME=api-gateway
-      - DATABASE_URL=postgresql://legal_sim:password@postgres:5432/legal_sim
+      - DATABASE_URL=postgresql+asyncpg://legal_sim:password@postgres:5432/legal_sim
       - REDIS_URL=redis://redis:6379/0
       - OPA_ENDPOINT=http://opa:8181
       - CERBOS_ENDPOINT=http://cerbos:3593
       - POLICY_MODE=disabled
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:3002
+      - EVIDENCE_SERVICE_URL=http://evidence-processor:8001
+      - STORYBOARD_SERVICE_URL=http://storyboard-service:8002
+      - TIMELINE_SERVICE_URL=http://timeline-compiler:8003
+      - RENDER_SERVICE_URL=http://render-orchestrator:8004
     depends_on:
-      - postgres
-      - redis
-      - opa
-      - cerbos
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      opa:
+        condition: service_started
+      cerbos:
+        condition: service_started
     volumes:
       - ./services:/app/services
       - ./config:/app/config
@@ -127,6 +145,7 @@ services:
       - OTEL_TRACES_EXPORTER=none
       - OTEL_METRICS_EXPORTER=none
       - OTEL_SERVICE_NAME=evidence-processor
+      - DATABASE_URL=postgresql+asyncpg://legal_sim:password@postgres:5432/legal_sim
       - STORAGE_TYPE=minio
       - MINIO_ENDPOINT=minio:9000
       - MINIO_ACCESS_KEY=youruser
@@ -135,6 +154,8 @@ services:
       - REDIS_URL=redis://redis:6379/0
     command: python -m services.evidence_processor.main
     depends_on:
+      postgres:
+        condition: service_healthy
       minio:
         condition: service_healthy
       redis:
@@ -155,7 +176,7 @@ services:
       - OTEL_TRACES_EXPORTER=none
       - OTEL_METRICS_EXPORTER=none
       - OTEL_SERVICE_NAME=storyboard-service
-      - DATABASE_URL=postgresql://legal_sim:password@postgres:5432/legal_sim
+      - DATABASE_URL=postgresql+asyncpg://legal_sim:password@postgres:5432/legal_sim
       - REDIS_URL=redis://redis:6379/0
     command: python -m services.storyboard_service.main
     depends_on:
@@ -175,10 +196,17 @@ services:
       - "8003:8003"
     environment:
       - PYTHONPATH=/app
-      - DATABASE_URL=postgresql://legal_sim:password@postgres:5432/legal_sim
+      - DATABASE_URL=postgresql+asyncpg://legal_sim:password@postgres:5432/legal_sim
+      - REDIS_URL=redis://redis:6379/0
+      - TEMPORAL_HOST=temporal:7233
+      - TEMPORAL_NAMESPACE=legal-sim
     command: python -m services.timeline_compiler.main
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      temporal:
         condition: service_healthy
     volumes:
       - ./services:/app/services
@@ -195,11 +223,11 @@ services:
       - TEMPORAL_HOST=temporal:7233
       - TEMPORAL_NAMESPACE=legal-sim
       - AI_AGENT_TASK_QUEUE=ai-agent-queue
-      - DATABASE_URL=postgresql://legal_sim:password@postgres:5432/legal_sim
+      - DATABASE_URL=postgresql+asyncpg://legal_sim:password@postgres:5432/legal_sim
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       temporal:
-        condition: service_started
+        condition: service_healthy
       postgres:
         condition: service_healthy
       redis:
@@ -221,7 +249,7 @@ services:
       - TEMPORAL_NAMESPACE=legal-sim
     depends_on:
       temporal:
-        condition: service_started
+        condition: service_healthy
       redis:
         condition: service_healthy
     volumes:

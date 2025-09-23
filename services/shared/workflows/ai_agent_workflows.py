@@ -448,7 +448,7 @@ async def log_ai_processing_event(action: str, entity_id: str, confidence: float
         )
 
 
-@workflow.activity
+@activity.defn
 async def get_evidence_details(evidence_id: str) -> EvidenceIntakeRequest:
     """Activity to get evidence details from database."""
     
@@ -466,7 +466,7 @@ async def get_evidence_details(evidence_id: str) -> EvidenceIntakeRequest:
     )
 
 
-@workflow.activity
+@activity.defn
 async def get_storyboard_details(storyboard_id: str) -> TimelineReconciliationRequest:
     """Activity to get storyboard details from database."""
     
@@ -481,7 +481,7 @@ async def get_storyboard_details(storyboard_id: str) -> TimelineReconciliationRe
     )
 
 
-@workflow.activity
+@activity.defn
 async def generate_ai_summary_report(results: Dict[str, Any]) -> Dict[str, Any]:
     """Activity to generate a summary report of AI processing results."""
     

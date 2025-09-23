@@ -199,3 +199,20 @@ class MinioStorage(StorageInterface):
             raise StorageError(f"Failed to delete object: {e}")
         except WormLockError:
             raise
+    
+    async def health_check(self) -> bool:
+        """Check if MinIO storage backend is healthy and accessible."""
+        try:
+            # Try to list buckets as a simple health check
+            self.client.list_buckets()
+            
+            # Check if our bucket exists
+            if not self.client.bucket_exists(self.bucket):
+                return False
+            
+            return True
+            
+        except S3Error as e:
+            return False
+        except Exception as e:
+            return False

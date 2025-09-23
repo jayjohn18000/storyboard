@@ -209,6 +209,12 @@ class RedisEventBus(EventBusInterface):
             await self.redis_client.close()
         
         logger.info("Redis event bus closed")
+    
+    async def ping(self) -> None:
+        """Ping Redis to check connection health."""
+        if not self.redis_client:
+            raise EventBusError("Redis client not initialized")
+        await self.redis_client.ping()
 
 
 # Global event bus instance

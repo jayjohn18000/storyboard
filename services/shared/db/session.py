@@ -135,9 +135,16 @@ class DatabaseManager:
     async def health_check(self) -> bool:
         """Check database health."""
         try:
-            async with self.get_db() as session:
-                await session.execute("SELECT 1")
+            if not self._initialized:
+                await self.initialize()
+            
+            session = await self.get_session()
+            try:
+                from sqlalchemy import text
+                await session.execute(text("SELECT 1"))
                 return True
+            finally:
+                await session.close()
         except Exception as e:
             logger.error(f"Database health check failed: {e}")
             return False

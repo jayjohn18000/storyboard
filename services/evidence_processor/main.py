@@ -226,52 +226,98 @@ app.add_middleware(CorrelationMiddleware)
 app.add_middleware(RequestContextMiddleware, service_name="evidence-processor")
 
 
-@app.get("/health")
-async def health_check():
-    """Health check endpoint with dependency validation."""
-    from datetime import datetime
-    
-    # Check dependencies with timeouts
-    dependencies = {
-        "database": "fail",
-        "redis": "fail", 
-        "storage": "fail"
-    }
-    
-    # Check database
+# Health monitoring setup
+from ..shared.health import HealthChecker, HealthStatus
+from ..shared.db.session import health_check as db_health_check
+from ..shared.implementations.event_bus.redis_event_bus import get_event_bus
+
+# Global health checker instance
+health_checker = HealthChecker("evidence-processor")
+
+
+async def check_database() -> bool:
+    """Check database connectivity."""
     try:
-        from ..shared.db.session import get_db
-        async with get_db() as session:
-            await session.execute("SELECT 1")
-        dependencies["database"] = "ok"
-    except Exception as e:
-        logger.warning(f"Database health check failed: {e}")
-    
-    # Check Redis
+        return await db_health_check()
+    except Exception:
+        return False
+
+
+async def check_redis() -> bool:
+    """Check Redis connectivity."""
     try:
-        from ..shared.implementations.event_bus.redis_event_bus import get_event_bus
         event_bus = await get_event_bus()
         await event_bus.ping()
-        dependencies["redis"] = "ok"
-    except Exception as e:
-        logger.warning(f"Redis health check failed: {e}")
-    
-    # Check storage
+        return True
+    except Exception:
+        return False
+
+
+async def check_storage() -> bool:
+    """Check storage connectivity."""
     try:
         if storage_service:
             await storage_service.health_check()
-            dependencies["storage"] = "ok"
-    except Exception as e:
-        logger.warning(f"Storage health check failed: {e}")
+            return True
+        return False
+    except Exception:
+        return False
+
+
+# Initialize health checker
+health_checker.add_dependency_checker("database", check_database)
+health_checker.add_dependency_checker("redis", check_redis)
+health_checker.add_dependency_checker("storage", check_storage)
+
+
+@app.on_event("startup")
+async def start_health_monitoring():
+    """Start background health monitoring."""
+    await health_checker.start_background_monitoring()
+
+
+@app.on_event("shutdown")
+async def stop_health_monitoring():
+    """Stop background health monitoring."""
+    await health_checker.stop_background_monitoring()
+
+
+@app.get("/health")
+async def health_check():
+    """Liveness check - always returns OK if service is running."""
+    return health_checker.get_liveness()
+
+
+@app.get("/ready")
+async def readiness_check():
+    """Readiness check - includes all dependencies."""
+    from fastapi import HTTPException, status
     
-    # Determine overall status
-    overall_status = "ok" if all(status == "ok" for status in dependencies.values()) else "degraded"
+    readiness = health_checker.get_readiness()
+    
+    # Return appropriate HTTP status based on readiness
+    if readiness["status"] == HealthStatus.FAIL:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=readiness
+        )
+    
+    return readiness
+
+
+# Legacy endpoint for compatibility
+@app.get("/health/detailed")
+async def detailed_health_check():
+    """Detailed health check for backward compatibility."""
+    from datetime import datetime
+    
+    readiness = health_checker.get_readiness()
     
     return {
-        "status": overall_status,
+        "status": readiness["status"],
         "service": "evidence-processor",
         "time": datetime.utcnow().isoformat() + "Z",
-        "dependencies": dependencies,
+        "dependencies": readiness["dependencies"],
         "services": {
             "storage_available": storage_service is not None,
             "ocr_available": ocr_service is not None,

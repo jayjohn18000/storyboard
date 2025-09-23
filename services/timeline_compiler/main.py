@@ -17,6 +17,7 @@ from ..shared.utils.monitoring import MonitoringSetup, MetricsCollector, Readine
 from ..shared.events.event_factory import EventFactory
 from ..shared.implementations.event_bus.redis_event_bus import get_event_bus
 from ..shared.middleware.request_context import RequestContextMiddleware
+from ..shared.middleware.correlation import CorrelationMiddleware
 import uuid
 
 
@@ -91,49 +92,92 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
+# Add correlation middleware (should be first to capture all requests)
+app.add_middleware(CorrelationMiddleware)
+
 # Add request context middleware
 app.add_middleware(RequestContextMiddleware, service_name="timeline-compiler")
 
 
+# Health monitoring setup
+from ..shared.health import HealthChecker, HealthStatus
+from ..shared.db.session import health_check as db_health_check
+
+# Global health checker instance
+health_checker = HealthChecker("timeline-compiler")
+
+
+async def check_database() -> bool:
+    """Check database connectivity."""
+    try:
+        return await db_health_check()
+    except Exception:
+        return False
+
+
+async def check_redis() -> bool:
+    """Check Redis connectivity."""
+    try:
+        event_bus = await get_event_bus()
+        await event_bus.ping()
+        return True
+    except Exception:
+        return False
+
+
+# Initialize health checker
+health_checker.add_dependency_checker("database", check_database)
+health_checker.add_dependency_checker("redis", check_redis)
+
+
+@app.on_event("startup")
+async def start_health_monitoring():
+    """Start background health monitoring."""
+    await health_checker.start_background_monitoring()
+
+
+@app.on_event("shutdown")
+async def stop_health_monitoring():
+    """Stop background health monitoring."""
+    await health_checker.stop_background_monitoring()
+
+
 @app.get("/health")
 async def health_check():
-    """Health check endpoint with dependency validation."""
+    """Liveness check - always returns OK if service is running."""
+    return health_checker.get_liveness()
+
+
+@app.get("/ready")
+async def readiness_check():
+    """Readiness check - includes all dependencies."""
+    from fastapi import HTTPException, status
+    
+    readiness = health_checker.get_readiness()
+    
+    # Return appropriate HTTP status based on readiness
+    if readiness["status"] == HealthStatus.FAIL:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=readiness
+        )
+    
+    return readiness
+
+
+# Legacy endpoint for backward compatibility
+@app.get("/health/detailed")
+async def detailed_health_check():
+    """Detailed health check for backward compatibility."""
     from datetime import datetime
     
-    # Check dependencies with timeouts
-    dependencies = {
-        "database": "fail",
-        "redis": "fail"
-    }
-    
-    # Check database
-    try:
-        from ..shared.db.session import get_db
-        async for session in get_db():
-            await session.execute("SELECT 1")
-            break
-        dependencies["database"] = "ok"
-    except Exception as e:
-        logger.warning(f"Database health check failed: {e}")
-    
-    # Check Redis
-    try:
-        from ..shared.implementations.event_bus.redis_event_bus import get_event_bus
-        event_bus = await get_event_bus()
-        if hasattr(event_bus, 'redis_client') and event_bus.redis_client:
-            await event_bus.redis_client.ping()
-        dependencies["redis"] = "ok"
-    except Exception as e:
-        logger.warning(f"Redis health check failed: {e}")
-    
-    # Determine overall status
-    overall_status = "ok" if all(status == "ok" for status in dependencies.values()) else "degraded"
+    readiness = health_checker.get_readiness()
     
     return {
-        "status": overall_status,
+        "status": readiness["status"],
         "service": "timeline-compiler",
         "time": datetime.utcnow().isoformat() + "Z",
-        "dependencies": dependencies,
+        "dependencies": readiness["dependencies"],
         "services": {
             "otio_available": all([timeline_builder, clip_generator, transition_handler]),
             "usd_available": all([usd_builder, spatial_solver, trajectory_generator]),
@@ -141,7 +185,7 @@ async def health_check():
     }
 
 
-@app.get("/ready")
+@app.get("/legacy/ready")
 async def readiness_check():
     """Readiness check endpoint."""
     readiness_status = await readiness_checker.is_ready()

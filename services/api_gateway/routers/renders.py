@@ -9,6 +9,7 @@ from ...shared.models.render import RenderJob, RenderStatus, RenderQuality, Rend
 from ...shared.services.database_service import DatabaseService
 from ...shared.services.render_service import RenderService
 from ...shared.database import get_db_session
+from ...shared.config import config
 from ..middleware.mock_auth import requires
 from ..middleware.mock_auth import get_current_user
 from ..middleware.mode_enforcer import ModeEnforcer
@@ -259,10 +260,9 @@ async def get_render(
     # Call Render Orchestrator service
     try:
         from ...shared.http_client import get_http_client
-        from ...shared.config import get_service_url
         
         http_client = await get_http_client()
-        render_url = get_service_url("render")
+        render_url = config.services.render_service_url
         
         response = await http_client.request_json(
             "GET",
@@ -324,10 +324,9 @@ async def get_case_renders(
     # Call Render Orchestrator service
     try:
         from ...shared.http_client import get_http_client
-        from ...shared.config import get_service_url
         
         http_client = await get_http_client()
-        render_url = get_service_url("render")
+        render_url = config.services.render_service_url
         
         response = await http_client.request_json(
             "GET",

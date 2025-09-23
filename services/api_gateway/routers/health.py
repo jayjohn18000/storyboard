@@ -6,120 +6,114 @@ from fastapi import APIRouter, HTTPException, status
 from typing import Dict, Any
 
 from ...shared.config import config
+from ...shared.health import HealthChecker, HealthStatus
+from ...shared.db.session import health_check as db_health_check
+from ...shared.implementations.event_bus.redis_event_bus import get_event_bus
+from ...shared.http_client import get_http_client
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+# Global health checker instance
+health_checker = HealthChecker("api-gateway")
+
+
+async def check_database() -> bool:
+    """Check database connectivity."""
+    try:
+        return await db_health_check()
+    except Exception:
+        return False
+
+
+async def check_redis() -> bool:
+    """Check Redis connectivity."""
+    try:
+        event_bus = await get_event_bus()
+        await event_bus.ping()
+        return True
+    except Exception:
+        return False
+
+
+async def check_evidence_service() -> bool:
+    """Check evidence service connectivity."""
+    try:
+        http_client = get_http_client()
+        response = await http_client.get(f"{config.service.evidence_service_url}/health", timeout=2.0)
+        return response.get("status") == "ok"
+    except Exception:
+        return False
+
+
+async def check_storyboard_service() -> bool:
+    """Check storyboard service connectivity."""
+    try:
+        http_client = get_http_client()
+        response = await http_client.get(f"{config.service.storyboard_service_url}/health", timeout=2.0)
+        return response.get("status") == "ok"
+    except Exception:
+        return False
+
+
+async def check_timeline_service() -> bool:
+    """Check timeline service connectivity."""
+    try:
+        http_client = get_http_client()
+        response = await http_client.get(f"{config.service.timeline_service_url}/health", timeout=2.0)
+        return response.get("status") == "ok"
+    except Exception:
+        return False
+
+
+async def check_render_service() -> bool:
+    """Check render service connectivity."""
+    try:
+        http_client = get_http_client()
+        response = await http_client.get(f"{config.service.render_service_url}/health", timeout=2.0)
+        return response.get("status") == "ok"
+    except Exception:
+        return False
+
+
+# Initialize health checker
+health_checker.add_dependency_checker("database", check_database)
+health_checker.add_dependency_checker("redis", check_redis)
+health_checker.add_upstream_checker("evidence", check_evidence_service)
+health_checker.add_upstream_checker("storyboard", check_storyboard_service)
+health_checker.add_upstream_checker("timeline", check_timeline_service)
+health_checker.add_upstream_checker("render", check_render_service)
+
+
+@router.on_event("startup")
+async def start_health_monitoring():
+    """Start background health monitoring."""
+    await health_checker.start_background_monitoring()
+
+
+@router.on_event("shutdown")
+async def stop_health_monitoring():
+    """Stop background health monitoring."""
+    await health_checker.stop_background_monitoring()
+
 
 @router.get("/health")
 async def health_check():
-    """Health check endpoint with upstream service validation."""
-    
-    # Check dependencies with timeouts
-    dependencies = {
-        "database": "fail",
-        "redis": "fail"
-    }
-    
-    upstreams = {
-        "evidence": "fail",
-        "storyboard": "fail", 
-        "timeline": "fail",
-        "render": "fail"
-    }
-    
-    # Check database
-    try:
-        from ...shared.db.session import get_db
-        async with get_db() as session:
-            await session.execute("SELECT 1")
-        dependencies["database"] = "ok"
-    except Exception as e:
-        logger.warning(f"Database health check failed: {e}")
-    
-    # Check Redis
-    try:
-        from ...shared.implementations.event_bus.redis_event_bus import get_event_bus
-        event_bus = await get_event_bus()
-        await event_bus.ping()
-        dependencies["redis"] = "ok"
-    except Exception as e:
-        logger.warning(f"Redis health check failed: {e}")
-    
-    # Check upstream services
-    try:
-        from ...shared.http_client import get_http_client
-        http_client = get_http_client()
-        
-        # Check each upstream service with short timeout
-        service_urls = {
-            "evidence": config.get_service_url("evidence"),
-            "storyboard": config.get_service_url("storyboard"),
-            "timeline": config.get_service_url("timeline"),
-            "render": config.get_service_url("render"),
-        }
-        
-        for service_name, service_url in service_urls.items():
-            try:
-                response = await http_client.get(f"{service_url}/health", timeout=2.0)
-                if response.status_code == 200:
-                    upstreams[service_name] = "ok"
-                else:
-                    upstreams[service_name] = "fail"
-            except Exception as e:
-                logger.warning(f"Upstream service {service_name} health check failed: {e}")
-                upstreams[service_name] = "fail"
-                
-    except Exception as e:
-        logger.warning(f"Upstream health check failed: {e}")
-    
-    # Determine overall status
-    all_deps_ok = all(status == "ok" for status in dependencies.values())
-    all_upstreams_ok = all(status == "ok" for status in upstreams.values())
-    
-    if all_deps_ok and all_upstreams_ok:
-        overall_status = "ok"
-    elif all_deps_ok:
-        overall_status = "degraded"
-    else:
-        overall_status = "fail"
-    
-    return {
-        "status": overall_status,
-        "service": "api-gateway",
-        "time": datetime.utcnow().isoformat() + "Z",
-        "dependencies": dependencies,
-        "upstreams": upstreams
-    }
+    """Liveness check - always returns OK if service is running."""
+    return health_checker.get_liveness()
 
 
 @router.get("/ready")
 async def readiness_check():
-    """Readiness check endpoint."""
-    # For API Gateway, we're ready if core dependencies are available
-    try:
-        from ...shared.db.session import get_db
-        async with get_db() as session:
-            await session.execute("SELECT 1")
-        
-        from ...shared.implementations.event_bus.redis_event_bus import get_event_bus
-        event_bus = await get_event_bus()
-        await event_bus.ping()
-        
-        return {
-            "ready": True,
-            "service": "api-gateway",
-            "time": datetime.utcnow().isoformat() + "Z"
-        }
-    except Exception as e:
-        logger.error(f"Readiness check failed: {e}")
+    """Readiness check - includes all dependencies and upstreams."""
+    readiness = health_checker.get_readiness()
+    
+    # Return appropriate HTTP status based on readiness
+    if readiness["status"] == HealthStatus.FAIL:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "ready": False,
-                "service": "api-gateway",
-                "error": str(e),
-                "time": datetime.utcnow().isoformat() + "Z"
-            }
+            detail=readiness
         )
+    
+    return readiness

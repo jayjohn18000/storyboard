@@ -533,10 +533,10 @@ async def compile_storyboard(
     # Call Storyboard service to compile
     try:
         from ...shared.http_client import get_http_client
-        from ...shared.config import get_service_url
+        from ...shared.config import config
         
         http_client = await get_http_client()
-        storyboard_url = get_service_url("storyboard")
+        storyboard_url = config.services.storyboard_service_url
         
         compile_request = {
             "storyboard_data": storyboard_data,
