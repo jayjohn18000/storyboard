@@ -9,7 +9,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 import uvicorn
 
-from .routers import cases, evidence, storyboards, renders, export, health
+from .routers import cases, evidence, storyboards, renders, export, health, auth
 from .middleware import auth, mode_enforcer, audit
 from ..shared.policy.middleware import PolicyMiddleware
 from ..shared.utils.monitoring import MonitoringSetup, MetricsCollector, ReadinessChecker
@@ -104,6 +104,7 @@ app.add_middleware(mock_auth.MockAuthMiddleware)
 
 # Include routers
 app.include_router(health.router, tags=["health"])
+app.include_router(auth.router, prefix="/api/v1/auth", tags=["authentication"])
 app.include_router(cases.router, prefix="/api/v1/cases", tags=["cases"])
 app.include_router(evidence.router, prefix="/api/v1/evidence", tags=["evidence"])
 app.include_router(storyboards.router, prefix="/api/v1/storyboards", tags=["storyboards"])
