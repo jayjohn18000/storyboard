@@ -1,0 +1,26 @@
+# Owner: @jayjohn18000
+
+# Pinned docs (always require review)
+README.md                 @jayjohn18000
+ARCHITECTURE.md           @jayjohn18000
+CONFIG.md                 @jayjohn18000
+ERRORS.md                 @jayjohn18000
+OBSERVABILITY.md          @jayjohn18000
+CONTRIBUTING.md           @jayjohn18000
+ROADMAP.md                @jayjohn18000
+prompts/MASTER_PROMPT.md  @jayjohn18000
+ADRs/*                    @jayjohn18000
+
+# Living docs (lighter review but owned)
+SPECS/*                   @jayjohn18000
+RUNBOOKS/*                @jayjohn18000
+prompts/*                 @jayjohn18000
+tasks/*                   @jayjohn18000
+
+# Code
+services/**               @jayjohn18000
+web/**                    @jayjohn18000
+.github/**                @jayjohn18000
+
+# Catch-all for Markdown
+*.md                      @jayjohn18000

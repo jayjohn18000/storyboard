@@ -32,8 +32,13 @@ class OCRFactory:
         return implementation_class(config)
     
     @classmethod
-    def create_from_env(cls, env_config: Dict[str, str]) -> OCRInterface:
+    def create_from_env(cls, env_config: Dict[str, str]) -> Optional[OCRInterface]:
         """Create OCR service from environment configuration."""
+        # Check if OCR is disabled
+        ocr_backend = env_config.get("OCR_BACKEND", "").lower()
+        if ocr_backend == "none":
+            return None
+            
         engine_str = env_config.get("OCR_ENGINE", "tesseract_local")
         
         try:

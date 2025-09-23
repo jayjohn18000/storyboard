@@ -1,0 +1,15 @@
+---
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: "default"
+  resource: "storyboard"
+  rules:
+    - actions: ["create", "read", "update", "delete"]
+      effect: EFFECT_ALLOW
+      roles: ["admin", "attorney", "paralegal"]
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles: ["viewer", "court_clerk"]
+    - actions: ["validate", "lint"]
+      effect: EFFECT_ALLOW
+      roles: ["admin", "attorney", "paralegal", "evidence_specialist"]

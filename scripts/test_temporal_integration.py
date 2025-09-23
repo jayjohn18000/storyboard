@@ -33,9 +33,12 @@ async def test_temporal_connectivity():
         client = await Client.connect(temporal_host, namespace=temporal_namespace)
         
         # Test basic connectivity
-        workflows = await client.list_workflows()
+        workflows = client.list_workflows()
+        workflow_count = 0
+        async for workflow in workflows:
+            workflow_count += 1
         print(f"✅ Connected to Temporal server successfully")
-        print(f"   Found {len(workflows)} workflows")
+        print(f"   Found {workflow_count} workflows")
         
         await client.close()
         return True
@@ -49,11 +52,16 @@ async def test_workflow_registration():
     """Test workflow registration."""
     
     try:
-        from services.shared.workflows.ai_agent_workflows import (
-            EvidenceIntakeWorkflow,
-            TimelineReconciliationWorkflow,
-            AIAgentOrchestrationWorkflow
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "ai_agent_workflows", 
+            "services/shared/workflows/ai_agent_workflows.py"
         )
+        workflows_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(workflows_module)
+        EvidenceIntakeWorkflow = workflows_module.EvidenceIntakeWorkflow
+        TimelineReconciliationWorkflow = workflows_module.TimelineReconciliationWorkflow
+        AIAgentOrchestrationWorkflow = workflows_module.AIAgentOrchestrationWorkflow
         
         print("Testing workflow registration...")
         
@@ -78,14 +86,19 @@ async def test_activity_registration():
     """Test activity registration."""
     
     try:
-        from services.shared.workflows.ai_agent_workflows import (
-            process_evidence_intake,
-            process_timeline_reconciliation,
-            log_ai_processing_event,
-            get_evidence_details,
-            get_storyboard_details,
-            generate_ai_summary_report
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "ai_agent_workflows", 
+            "services/shared/workflows/ai_agent_workflows.py"
         )
+        workflows_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(workflows_module)
+        process_evidence_intake = workflows_module.process_evidence_intake
+        process_timeline_reconciliation = workflows_module.process_timeline_reconciliation
+        log_ai_processing_event = workflows_module.log_ai_processing_event
+        get_evidence_details = workflows_module.get_evidence_details
+        get_storyboard_details = workflows_module.get_storyboard_details
+        generate_ai_summary_report = workflows_module.generate_ai_summary_report
         
         print("Testing activity registration...")
         
@@ -115,11 +128,27 @@ async def test_ai_agent_imports():
         print("Testing AI agent imports...")
         
         # Test intake triage agent
-        from agents.intake_triage.main import IntakeTriageAgent
+        import importlib.util
+        import sys
+        
+        # Import intake triage agent
+        spec = importlib.util.spec_from_file_location(
+            "intake_triage", 
+            "agents/intake-triage/main.py"
+        )
+        intake_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(intake_module)
+        IntakeTriageAgent = intake_module.IntakeTriageAgent
         print("   ✅ IntakeTriageAgent imported successfully")
         
-        # Test timeline reconciliation agent
-        from agents.timeline_reconciliation.main import TimelineReconciliationAgent
+        # Import timeline reconciliation agent
+        spec = importlib.util.spec_from_file_location(
+            "timeline_reconciliation", 
+            "agents/timeline-reconciliation/main.py"
+        )
+        timeline_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(timeline_module)
+        TimelineReconciliationAgent = timeline_module.TimelineReconciliationAgent
         print("   ✅ TimelineReconciliationAgent imported successfully")
         
         return True

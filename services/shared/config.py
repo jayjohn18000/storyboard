@@ -17,12 +17,12 @@ from pydantic.networks import AnyUrl
 class ServiceConfig(BaseSettings):
     """Configuration for service URLs and discovery."""
     
-    # Service URLs
+    # Service URLs - Required in non-development environments
     api_gateway_url: str = Field(default="http://localhost:8000")
-    evidence_url: str = Field(default="http://localhost:8001")
-    storyboard_url: str = Field(default="http://localhost:8002")
-    timeline_url: str = Field(default="http://localhost:8003")
-    render_url: str = Field(default="http://localhost:8004")
+    evidence_service_url: str = Field(default="http://localhost:8001")
+    storyboard_service_url: str = Field(default="http://localhost:8002")
+    timeline_service_url: str = Field(default="http://localhost:8003")
+    render_service_url: str = Field(default="http://localhost:8004")
     
     # Service ports (for validation)
     api_gateway_port: int = Field(default=8000)
@@ -46,7 +46,7 @@ class ServiceConfig(BaseSettings):
             raise ValueError(f"Port {v} must be between 8000 and 8004")
         return v
     
-    @field_validator('api_gateway_url', 'evidence_url', 'storyboard_url', 'timeline_url', 'render_url')
+    @field_validator('api_gateway_url', 'evidence_service_url', 'storyboard_service_url', 'timeline_service_url', 'render_service_url')
     @classmethod
     def validate_urls(cls, v):
         """Validate that URLs are properly formatted."""
@@ -57,6 +57,34 @@ class ServiceConfig(BaseSettings):
             return v
         except Exception as e:
             raise ValueError(f"Invalid URL format: {v}") from e
+
+
+class StorageConfig(BaseSettings):
+    """Storage configuration."""
+    
+    storage_backend: str = Field(default="local")  # local, minio, s3
+    
+    # MinIO configuration
+    minio_endpoint: Optional[str] = Field(default=None)
+    minio_access_key: Optional[str] = Field(default=None)
+    minio_secret_key: Optional[str] = Field(default=None)
+    minio_bucket: Optional[str] = Field(default=None)
+    minio_secure: bool = Field(default=False)
+    
+    # S3 configuration
+    aws_access_key_id: Optional[str] = Field(default=None)
+    aws_secret_access_key: Optional[str] = Field(default=None)
+    aws_region: Optional[str] = Field(default=None)
+    s3_bucket: Optional[str] = Field(default=None)
+    
+    @field_validator('storage_backend')
+    @classmethod
+    def validate_storage_backend(cls, v):
+        """Validate storage backend."""
+        valid_backends = ['local', 'minio', 's3']
+        if v not in valid_backends:
+            raise ValueError(f"Storage backend must be one of {valid_backends}")
+        return v
 
 
 class DatabaseConfig(BaseSettings):
@@ -123,9 +151,19 @@ class AppConfig(BaseSettings):
     
     app_name: str = Field(default="legal-sim")
     app_version: str = Field(default="0.1.0")
+    app_env: str = Field(default="development")  # development, staging, production
     environment: str = Field(default="mvp")
     mode: str = Field(default="demonstrative")
     debug: bool = Field(default=False)
+    
+    @field_validator('app_env')
+    @classmethod
+    def validate_app_env(cls, v):
+        """Validate app environment."""
+        valid_envs = ['development', 'staging', 'production']
+        if v not in valid_envs:
+            raise ValueError(f"App environment must be one of {valid_envs}")
+        return v
     
     @field_validator('environment')
     @classmethod
@@ -151,11 +189,59 @@ class Config:
     
     def __init__(self):
         self.service = ServiceConfig()
+        self.storage = StorageConfig()
         self.database = DatabaseConfig()
         self.redis = RedisConfig()
         self.security = SecurityConfig()
         self.monitoring = MonitoringConfig()
         self.app = AppConfig()
+        
+        # Validate required configuration for non-development environments
+        self._validate_required_config()
+    
+    def _validate_required_config(self):
+        """Validate required configuration for non-development environments."""
+        if self.app.app_env != "development":
+            self._validate_service_urls()
+            self._validate_storage_config()
+    
+    def _validate_service_urls(self):
+        """Validate that all service URLs are properly configured."""
+        required_urls = [
+            ("evidence_service_url", self.service.evidence_service_url),
+            ("storyboard_service_url", self.service.storyboard_service_url),
+            ("render_service_url", self.service.render_service_url),
+        ]
+        
+        for name, url in required_urls:
+            if not url or url.startswith("http://localhost"):
+                raise ValueError(f"{name} must be configured for non-development environment")
+    
+    def _validate_storage_config(self):
+        """Validate storage configuration based on backend."""
+        if self.storage.storage_backend == "minio":
+            required_minio = [
+                ("minio_endpoint", self.storage.minio_endpoint),
+                ("minio_access_key", self.storage.minio_access_key),
+                ("minio_secret_key", self.storage.minio_secret_key),
+                ("minio_bucket", self.storage.minio_bucket),
+            ]
+            
+            for name, value in required_minio:
+                if not value:
+                    raise ValueError(f"{name} is required when STORAGE_BACKEND=minio")
+        
+        elif self.storage.storage_backend == "s3":
+            required_s3 = [
+                ("aws_access_key_id", self.storage.aws_access_key_id),
+                ("aws_secret_access_key", self.storage.aws_secret_access_key),
+                ("aws_region", self.storage.aws_region),
+                ("s3_bucket", self.storage.s3_bucket),
+            ]
+            
+            for name, value in required_s3:
+                if not value:
+                    raise ValueError(f"{name} is required when STORAGE_BACKEND=s3")
     
     def get_service_url(self, service_name: Literal["evidence", "storyboard", "timeline", "render"]) -> AnyUrl:
         """
@@ -171,10 +257,10 @@ class Config:
             ValueError: If service_name is not recognized
         """
         service_urls = {
-            "evidence": self.service.evidence_url,
-            "storyboard": self.service.storyboard_url,
-            "timeline": self.service.timeline_url,
-            "render": self.service.render_url,
+            "evidence": self.service.evidence_service_url,
+            "storyboard": self.service.storyboard_service_url,
+            "timeline": self.service.timeline_service_url,
+            "render": self.service.render_service_url,
         }
         
         if service_name not in service_urls:
@@ -207,6 +293,10 @@ class Config:
         
         return service_names[service_name]
     
+    def is_development(self) -> bool:
+        """Check if the application is running in development mode."""
+        return self.app.app_env == "development"
+    
     def is_sandbox_mode(self) -> bool:
         """Check if the application is running in sandbox mode."""
         return self.app.mode == "sandbox"
@@ -218,6 +308,52 @@ class Config:
     def is_debug_mode(self) -> bool:
         """Check if the application is running in debug mode."""
         return self.app.debug
+    
+    def get_effective_config(self) -> dict:
+        """
+        Get effective configuration for logging (masks secrets).
+        
+        Returns:
+            Dictionary with effective configuration, secrets masked
+        """
+        return {
+            "app": {
+                "name": self.app.app_name,
+                "version": self.app.app_version,
+                "env": self.app.app_env,
+                "environment": self.app.environment,
+                "mode": self.app.mode,
+                "debug": self.app.debug,
+            },
+            "services": {
+                "api_gateway_url": self.service.api_gateway_url,
+                "evidence_service_url": self.service.evidence_service_url,
+                "storyboard_service_url": self.service.storyboard_service_url,
+                "timeline_service_url": self.service.timeline_service_url,
+                "render_service_url": self.service.render_service_url,
+            },
+            "storage": {
+                "backend": self.storage.storage_backend,
+                "minio_endpoint": self.storage.minio_endpoint,
+                "minio_bucket": self.storage.minio_bucket,
+                "minio_secure": self.storage.minio_secure,
+                "aws_region": self.storage.aws_region,
+                "s3_bucket": self.storage.s3_bucket,
+            },
+            "database": {
+                "url": self.database.database_url.split("@")[0] + "@***",  # Mask password
+                "pool_size": self.database.database_pool_size,
+                "max_overflow": self.database.database_max_overflow,
+            },
+            "redis": {
+                "url": self.redis.redis_url.split("@")[0] + "@***" if "@" in self.redis.redis_url else self.redis.redis_url,
+            },
+            "monitoring": {
+                "log_level": self.monitoring.log_level,
+                "otel_service_name": self.monitoring.otel_service_name,
+                "otel_service_version": self.monitoring.otel_service_version,
+            },
+        }
 
 
 # Global configuration instance

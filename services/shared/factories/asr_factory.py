@@ -1,22 +1,21 @@
 """Factory for creating ASR service implementations."""
 
+import os
 from typing import Dict, Any, Optional
 from ..interfaces.asr import ASRInterface, ASREngine, ASRError
-from ..implementations.asr.whisperx_local import WhisperXLocalASR
-from ..implementations.asr.whisperx_gpu import WhisperXGPUASR
-from ..implementations.asr.whisperx_distributed import WhisperXDistributedASR
-from ..implementations.asr.pyannote_diarizer import PyAnnoteDiarizerASR
+
+
+class _NoopASR(ASRInterface):
+    """No-op ASR implementation for when ASR is disabled."""
+    
+    async def transcribe(self, audio_bytes: bytes) -> dict:
+        return {"text": "", "confidence": 0.0, "notes": "ASR disabled (NOOP)"}
 
 
 class ASRFactory:
     """Factory for creating ASR service instances."""
     
-    _implementations: Dict[ASREngine, type] = {
-        ASREngine.WHISPERX_LOCAL: WhisperXLocalASR,
-        ASREngine.WHISPERX_GPU: WhisperXGPUASR,
-        ASREngine.WHISPERX_DISTRIBUTED: WhisperXDistributedASR,
-        ASREngine.PYANNOTE_DIARIZER: PyAnnoteDiarizerASR,
-    }
+    _implementations: Dict[ASREngine, type] = {}
     
     @classmethod
     def create_asr(
@@ -32,17 +31,61 @@ class ASRFactory:
         return implementation_class(config)
     
     @classmethod
+    def create(cls) -> ASRInterface:
+        """Create ASR service from environment configuration (simplified)."""
+        backend = os.getenv("ASR_BACKEND", "none").lower()
+        
+        if backend == "whisperx_local":
+            try:
+                from ..implementations.asr.whisperx_local import WhisperXLocalASR
+                return WhisperXLocalASR()
+            except ImportError as e:
+                print(f"Warning: WhisperX local not available: {e}")
+                return _NoopASR()
+        
+        elif backend == "whisperx_gpu":
+            try:
+                from ..implementations.asr.whisperx_gpu import WhisperXGPUASR
+                return WhisperXGPUASR()
+            except ImportError as e:
+                print(f"Warning: WhisperX GPU not available: {e}")
+                return _NoopASR()
+        
+        elif backend == "whisperx_distributed":
+            try:
+                from ..implementations.asr.whisperx_distributed import WhisperXDistributedASR
+                return WhisperXDistributedASR()
+            except ImportError as e:
+                print(f"Warning: WhisperX distributed not available: {e}")
+                return _NoopASR()
+        
+        elif backend == "pyannote_diarizer":
+            try:
+                from ..implementations.asr.pyannote_diarizer import PyAnnoteDiarizerASR
+                return PyAnnoteDiarizerASR()
+            except ImportError as e:
+                print(f"Warning: PyAnnote diarizer not available: {e}")
+                return _NoopASR()
+        
+        # Default: disabled/noop
+        return _NoopASR()
+    
+    @classmethod
     def create_from_env(cls, env_config: Dict[str, str]) -> ASRInterface:
         """Create ASR service from environment configuration."""
         engine_str = env_config.get("ASR_ENGINE", "whisperx_local")
+        
+        # Handle "none" backend
+        if engine_str.lower() == "none":
+            return _NoopASR()
         
         try:
             engine = ASREngine(engine_str)
         except ValueError:
             raise ASRError(f"Invalid ASR engine: {engine_str}")
         
-        config = cls._build_config(engine, env_config)
-        return cls.create_asr(engine, config)
+        # Use the simple create method instead of create_asr
+        return cls.create()
     
     @classmethod
     def _build_config(cls, engine: ASREngine, env_config: Dict[str, str]) -> Dict[str, Any]:

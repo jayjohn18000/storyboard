@@ -24,6 +24,14 @@ class RenderQuality(Enum):
     ULTRA = "ultra"
 
 
+class RenderProfile(Enum):
+    """Render profile types."""
+    NEUTRAL = "neutral"
+    COURT = "court"
+    PRESENTATION = "presentation"
+    ARCHIVE = "archive"
+
+
 @dataclass
 class RenderJob:
     """Render job data model."""

@@ -64,7 +64,7 @@ services:
       - "3593:3593"
       - "3592:3592"
     volumes:
-      - ./config/rbac-policies:/policies
+      - ./config/rbac-policies/cerbos:/policies
 
   temporal:
     image: temporalio/auto-setup:1.22.0
@@ -91,6 +91,10 @@ services:
     ports:
       - "8002:8000"
     environment:
+      - PYTHONPATH=/app
+      - OTEL_TRACES_EXPORTER=none
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_SERVICE_NAME=api-gateway
       - DATABASE_URL=postgresql://legal_sim:password@postgres:5432/legal_sim
       - REDIS_URL=redis://redis:6379/0
       - OPA_ENDPOINT=http://opa:8181
@@ -114,12 +118,22 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/services/evidence-processor.Dockerfile
+    ports:
+      - "8001:8001"
     environment:
+      - PYTHONPATH=/app
+      - ASR_BACKEND=none
+      - OCR_BACKEND=none
+      - OTEL_TRACES_EXPORTER=none
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_SERVICE_NAME=evidence-processor
+      - STORAGE_TYPE=minio
       - MINIO_ENDPOINT=minio:9000
       - MINIO_ACCESS_KEY=youruser
       - MINIO_SECRET_KEY=yourstrongpassword
       - MINIO_BUCKET=legal-sim-evidence
       - REDIS_URL=redis://redis:6379/0
+    command: python -m services.evidence_processor.main
     depends_on:
       minio:
         condition: service_healthy
@@ -134,9 +148,16 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/services/storyboard-service.Dockerfile
+    ports:
+      - "8002:8002"
     environment:
+      - PYTHONPATH=/app
+      - OTEL_TRACES_EXPORTER=none
+      - OTEL_METRICS_EXPORTER=none
+      - OTEL_SERVICE_NAME=storyboard-service
       - DATABASE_URL=postgresql://legal_sim:password@postgres:5432/legal_sim
       - REDIS_URL=redis://redis:6379/0
+    command: python -m services.storyboard_service.main
     depends_on:
       postgres:
         condition: service_healthy
@@ -153,7 +174,9 @@ services:
     ports:
       - "8003:8003"
     environment:
+      - PYTHONPATH=/app
       - DATABASE_URL=postgresql://legal_sim:password@postgres:5432/legal_sim
+    command: python -m services.timeline_compiler.main
     depends_on:
       postgres:
         condition: service_healthy
@@ -168,6 +191,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/services/temporal-worker.Dockerfile
     environment:
+      - PYTHONPATH=/app
       - TEMPORAL_HOST=temporal:7233
       - TEMPORAL_NAMESPACE=legal-sim
       - AI_AGENT_TASK_QUEUE=ai-agent-queue
@@ -191,6 +215,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/services/temporal-event-bridge.Dockerfile
     environment:
+      - PYTHONPATH=/app
       - REDIS_URL=redis://redis:6379/0
       - TEMPORAL_HOST=temporal:7233
       - TEMPORAL_NAMESPACE=legal-sim

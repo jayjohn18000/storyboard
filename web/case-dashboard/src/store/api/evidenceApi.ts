@@ -59,8 +59,8 @@ export const evidenceApi = createApi({
           caseId: evidence.case_id,
           description: evidence.metadata?.description || '',
           chainOfCustody: evidence.chain_of_custody || [],
-          status: evidence.status === 'processed' ? 'completed' : 
-                  evidence.status === 'failed' ? 'error' : 'processing',
+          status: evidence.status === 'processed' ? 'processed' : 
+                  evidence.status === 'failed' ? 'failed' : 'processing',
           metadata: evidence.processing_result || {},
         }));
       },

@@ -65,8 +65,8 @@ export const DocsPage: React.FC = () => {
     return {
       total: evidenceData.length,
       processing: evidenceData.filter(e => e.status === 'processing').length,
-      completed: evidenceData.filter(e => e.status === 'completed').length,
-      error: evidenceData.filter(e => e.status === 'error').length,
+      completed: evidenceData.filter(e => e.status === 'processed').length,
+      error: evidenceData.filter(e => e.status === 'failed').length,
     };
   };
 
@@ -210,8 +210,8 @@ export const DocsPage: React.FC = () => {
               >
                 <option value="all">All Status</option>
                 <option value="processing">Processing</option>
-                <option value="completed">Completed</option>
-                <option value="error">Error</option>
+                <option value="processed">Processed</option>
+                <option value="failed">Failed</option>
               </select>
             </div>
             

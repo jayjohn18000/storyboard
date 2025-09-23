@@ -20,7 +20,7 @@ interface Case {
   title: string;
   mode: 'sandbox' | 'demonstrative';
   jurisdiction: string;
-  status: 'draft' | 'in_review' | 'approved' | 'locked';
+  status: 'draft' | 'active' | 'archived' | 'closed';
   createdAt: Date;
   updatedAt: Date;
   createdBy: string;
@@ -81,7 +81,7 @@ export const CaseOverview: React.FC<CaseOverviewProps> = ({ caseId }) => {
     total: evidenceData.length,
     byType: {
       documents: evidenceData.filter(e => e.type === 'document').length,
-      photos: evidenceData.filter(e => e.type === 'image' || e.type === 'photo').length,
+      photos: evidenceData.filter(e => e.type === 'image').length,
       videos: evidenceData.filter(e => e.type === 'video').length,
       audio: evidenceData.filter(e => e.type === 'audio').length,
     },
@@ -143,10 +143,10 @@ export const CaseOverview: React.FC<CaseOverviewProps> = ({ caseId }) => {
 
   const getStatusColor = (status: Case['status']) => {
     switch (status) {
-      case 'approved': return 'text-green-600 bg-green-100';
-      case 'in_review': return 'text-blue-600 bg-blue-100';
+      case 'active': return 'text-green-600 bg-green-100';
+      case 'archived': return 'text-blue-600 bg-blue-100';
       case 'draft': return 'text-yellow-600 bg-yellow-100';
-      case 'locked': return 'text-gray-600 bg-gray-100';
+      case 'closed': return 'text-gray-600 bg-gray-100';
       default: return 'text-gray-600 bg-gray-100';
     }
   };
@@ -160,7 +160,7 @@ export const CaseOverview: React.FC<CaseOverviewProps> = ({ caseId }) => {
   const getEvidenceIcon = (type: string) => {
     switch (type) {
       case 'document': return <DocumentTextIcon className="w-5 h-5 text-blue-500" />;
-      case 'photo': return <PhotoIcon className="w-5 h-5 text-green-500" />;
+      case 'image': return <PhotoIcon className="w-5 h-5 text-green-500" />;
       case 'video': return <VideoCameraIcon className="w-5 h-5 text-purple-500" />;
       case 'audio': return <SpeakerWaveIcon className="w-5 h-5 text-orange-500" />;
       default: return <DocumentTextIcon className="w-5 h-5 text-gray-500" />;

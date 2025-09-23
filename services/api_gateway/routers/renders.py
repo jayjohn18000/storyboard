@@ -198,6 +198,12 @@ async def list_renders(
             case_id_filter=case_id_filter,
             user_id=current_user
         )
+    except Exception as e:
+        logger.error(f"Failed to list renders: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve renders"
+        )
     
     return [
         RenderResponse(
@@ -234,11 +240,6 @@ async def list_renders(
         )
         for render in renders
     ]
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to list renders: {str(e)}"
-        )
 
 
 @router.get("/{render_id}", response_model=RenderResponse)
@@ -410,9 +411,9 @@ async def update_render(
         updated_render = await render_service.update_render(render_id, **update_data)
         
         if not updated_render:
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail="Render not found"
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Render not found"
             )
         
         return RenderResponse(
@@ -475,9 +476,9 @@ async def cancel_render(
         # Get render from database
         render = await render_service.get_render(render_id)
         if not render:
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail="Render not found"
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Render not found"
             )
         
         # Check if render can be cancelled

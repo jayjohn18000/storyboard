@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir -e .
 # Copy application code
 COPY services/ /app/services/
 COPY config/ /app/config/
+COPY scripts/ /app/scripts/
 
 # Create non-root user
 RUN useradd -m -u 1000 bridge && chown -R bridge:bridge /app

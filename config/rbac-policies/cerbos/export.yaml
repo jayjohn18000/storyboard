@@ -1,0 +1,15 @@
+---
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: "default"
+  resource: "export"
+  rules:
+    - actions: ["create", "read", "update", "delete"]
+      effect: EFFECT_ALLOW
+      roles: ["admin", "attorney"]
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles: ["paralegal", "viewer", "court_clerk"]
+    - actions: ["download", "export"]
+      effect: EFFECT_ALLOW
+      roles: ["admin", "attorney", "court_clerk"]

@@ -21,6 +21,7 @@ RUN pip install --no-cache-dir -e .
 COPY services/ /app/services/
 COPY agents/ /app/agents/
 COPY config/ /app/config/
+COPY scripts/ /app/scripts/
 
 # Create non-root user
 RUN useradd -m -u 1000 temporal && chown -R temporal:temporal /app

@@ -132,6 +132,7 @@ class ResilientHTTPClient:
         timeout: Optional[float] = None,
         retries: Optional[int] = None,
         backoff: Optional[float] = None,
+        correlation_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Make HTTP request with retries and circuit breaker.
@@ -145,6 +146,7 @@ class ResilientHTTPClient:
             timeout: Request timeout (overrides default)
             retries: Number of retries (overrides default)
             backoff: Backoff time (overrides default)
+            correlation_id: Correlation ID for request tracing
             
         Returns:
             Response JSON data
@@ -160,8 +162,8 @@ class ResilientHTTPClient:
         if not circuit_breaker.can_execute():
             raise CircuitBreakerError(f"Circuit breaker is open for {service_name}")
         
-        # Generate request ID for logging
-        request_id = str(uuid.uuid4())[:8]
+        # Generate request ID for logging (use correlation_id if provided)
+        request_id = correlation_id or str(uuid.uuid4())[:8]
         
         # Use provided values or defaults
         timeout_val = timeout or self.timeout
@@ -199,7 +201,7 @@ class ResilientHTTPClient:
             logger.info(
                 f"HTTP request successful",
                 extra={
-                    "request_id": request_id,
+                    "correlation_id": request_id,
                     "service": service_name,
                     "method": method,
                     "url": url,
@@ -219,7 +221,7 @@ class ResilientHTTPClient:
             logger.error(
                 f"HTTP request failed: {str(e)}",
                 extra={
-                    "request_id": request_id,
+                    "correlation_id": request_id,
                     "service": service_name,
                     "method": method,
                     "url": url,
@@ -242,9 +244,9 @@ class ResilientHTTPClient:
         service_name: str = "",
     ) -> httpx.Response:
         """Make single HTTP request."""
-        # Add request ID to headers
+        # Add correlation ID to headers
         request_headers = headers or {}
-        request_headers["X-Request-ID"] = request_id
+        request_headers["X-Correlation-ID"] = request_id
         
         # Make request
         response = await self.client.request(
@@ -270,6 +272,7 @@ class ResilientHTTPClient:
         timeout: Optional[float] = None,
         retries: Optional[int] = None,
         backoff: Optional[float] = None,
+        correlation_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Make GET request."""
         return await self.request_json(
@@ -280,6 +283,7 @@ class ResilientHTTPClient:
             timeout=timeout,
             retries=retries,
             backoff=backoff,
+            correlation_id=correlation_id,
         )
     
     async def post(
@@ -292,6 +296,7 @@ class ResilientHTTPClient:
         timeout: Optional[float] = None,
         retries: Optional[int] = None,
         backoff: Optional[float] = None,
+        correlation_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Make POST request."""
         return await self.request_json(
@@ -303,6 +308,7 @@ class ResilientHTTPClient:
             timeout=timeout,
             retries=retries,
             backoff=backoff,
+            correlation_id=correlation_id,
         )
     
     async def put(
@@ -315,6 +321,7 @@ class ResilientHTTPClient:
         timeout: Optional[float] = None,
         retries: Optional[int] = None,
         backoff: Optional[float] = None,
+        correlation_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Make PUT request."""
         return await self.request_json(
@@ -326,6 +333,7 @@ class ResilientHTTPClient:
             timeout=timeout,
             retries=retries,
             backoff=backoff,
+            correlation_id=correlation_id,
         )
     
     async def delete(
@@ -337,6 +345,7 @@ class ResilientHTTPClient:
         timeout: Optional[float] = None,
         retries: Optional[int] = None,
         backoff: Optional[float] = None,
+        correlation_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Make DELETE request."""
         return await self.request_json(
@@ -347,6 +356,7 @@ class ResilientHTTPClient:
             timeout=timeout,
             retries=retries,
             backoff=backoff,
+            correlation_id=correlation_id,
         )
     
     async def health_check(self, url: str) -> Dict[str, Any]:
@@ -387,6 +397,23 @@ async def close_http_client():
         _http_client = None
 
 
+def get_correlation_id() -> Optional[str]:
+    """
+    Get correlation ID from current request context.
+    
+    Returns:
+        Correlation ID if available, None otherwise
+    """
+    try:
+        from contextvars import copy_context
+        context = copy_context()
+        # Try to get correlation ID from context
+        # This would be set by middleware
+        return context.get("correlation_id", None)
+    except Exception:
+        return None
+
+
 # Convenience functions for common operations
 async def request_json(
     method: str,
@@ -398,6 +425,7 @@ async def request_json(
     timeout: float = 5.0,
     retries: int = 3,
     backoff: float = 0.25,
+    correlation_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Convenience function to make HTTP request.
@@ -411,11 +439,14 @@ async def request_json(
         timeout: Request timeout
         retries: Number of retries
         backoff: Backoff time
+        correlation_id: Correlation ID for tracing
         
     Returns:
         Response JSON data
     """
     client = get_http_client()
+    # Use provided correlation_id or try to get from context
+    corr_id = correlation_id or get_correlation_id()
     return await client.request_json(
         method=method,
         url=url,
@@ -425,6 +456,7 @@ async def request_json(
         timeout=timeout,
         retries=retries,
         backoff=backoff,
+        correlation_id=corr_id,
     )
 
 

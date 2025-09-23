@@ -1,0 +1,17 @@
+name: No-Mocks Guard
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+jobs:
+  no-mocks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run forbidden tokens scan
+        run: |
+          bash scripts/check_forbidden_tokens.sh

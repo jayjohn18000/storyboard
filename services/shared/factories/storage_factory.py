@@ -22,8 +22,8 @@ class StorageFactory:
                 from ..implementations.storage.local import LocalStorage
                 cls._implementations[storage_type] = LocalStorage
             elif storage_type == StorageType.MINIO:
-                # TODO: Implement MinioStorage
-                raise StorageError(f"MinioStorage not yet implemented")
+                from ..implementations.storage.minio_storage import MinioStorage
+                cls._implementations[storage_type] = MinioStorage
             elif storage_type == StorageType.S3:
                 # TODO: Implement S3Storage
                 raise StorageError(f"S3Storage not yet implemented")

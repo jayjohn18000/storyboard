@@ -19,10 +19,10 @@ export const CasesPage: React.FC = () => {
 
   const getStatusColor = (status: Case['status']) => {
     switch (status) {
-      case 'approved': return 'text-success-600 bg-success-100';
-      case 'in_review': return 'text-primary-600 bg-primary-100';
+      case 'active': return 'text-success-600 bg-success-100';
+      case 'archived': return 'text-primary-600 bg-primary-100';
       case 'draft': return 'text-warning-600 bg-warning-100';
-      case 'locked': return 'text-gray-600 bg-gray-100';
+      case 'closed': return 'text-gray-600 bg-gray-100';
       default: return 'text-gray-600 bg-gray-100';
     }
   };
@@ -100,9 +100,9 @@ export const CasesPage: React.FC = () => {
             >
               <option value="all">All Status</option>
               <option value="draft">Draft</option>
-              <option value="in_review">In Review</option>
-              <option value="approved">Approved</option>
-              <option value="locked">Locked</option>
+              <option value="active">Active</option>
+              <option value="archived">Archived</option>
+              <option value="closed">Closed</option>
             </select>
           </div>
         </div>

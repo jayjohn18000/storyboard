@@ -102,6 +102,11 @@ db-downgrade:
 	cd services/shared && alembic downgrade -1
 	@echo "Database rollback complete."
 
+seed:
+	@echo "Seeding development database..."
+	python scripts/seed_dev.py
+	@echo "Database seeding complete."
+
 # Installation
 install:
 	@echo "Installing dependencies..."

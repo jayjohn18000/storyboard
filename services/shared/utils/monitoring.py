@@ -50,6 +50,10 @@ class MonitoringSetup:
         otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")
         otlp_headers = os.getenv("OTEL_EXPORTER_OTLP_HEADERS", "")
         
+        # Check if OpenTelemetry is disabled
+        otel_traces_enabled = os.getenv("OTEL_TRACES_EXPORTER", "otlp") != "none"
+        otel_metrics_enabled = os.getenv("OTEL_METRICS_EXPORTER", "otlp") != "none"
+        
         # Create resource
         resource = Resource.create({
             "service.name": self.service_name,
@@ -57,17 +61,20 @@ class MonitoringSetup:
             "service.namespace": "legal-sim",
         })
         
-        # Setup tracing
-        self._setup_tracing(otlp_endpoint, otlp_headers, resource)
+        # Setup tracing only if enabled
+        if otel_traces_enabled:
+            self._setup_tracing(otlp_endpoint, otlp_headers, resource)
         
-        # Setup metrics
-        self._setup_metrics(otlp_endpoint, otlp_headers, resource)
+        # Setup metrics only if enabled
+        if otel_metrics_enabled:
+            self._setup_metrics(otlp_endpoint, otlp_headers, resource)
         
-        # Setup logging
+        # Setup logging (always enabled)
         self._setup_logging()
         
-        # Instrument libraries
-        self._instrument_libraries()
+        # Instrument libraries only if tracing is enabled
+        if otel_traces_enabled:
+            self._instrument_libraries()
         
         self._initialized = True
     
@@ -119,11 +126,15 @@ class MonitoringSetup:
         from datetime import datetime
         
         class JSONFormatter(logging.Formatter):
+            def __init__(self, *args, service_name: str | None = None, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.service_name = service_name or os.getenv("OTEL_SERVICE_NAME", "unknown")
+            
             def format(self, record):
                 log_entry = {
                     "timestamp": datetime.utcnow().isoformat() + "Z",
                     "level": record.levelname,
-                    "service": self.service_name,
+                    "service": getattr(record, "service", self.service_name),
                     "logger": record.name,
                     "message": record.getMessage(),
                 }
@@ -152,7 +163,7 @@ class MonitoringSetup:
         
         # Add JSON formatter to console handler
         console_handler = logging.StreamHandler(sys.stdout)
-        console_handler.setFormatter(JSONFormatter())
+        console_handler.setFormatter(JSONFormatter(service_name=self.service_name))
         root_logger.addHandler(console_handler)
     
     def _instrument_libraries(self) -> None:

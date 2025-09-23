@@ -1,0 +1,12 @@
+---
+apiVersion: api.cerbos.dev/v1
+resourcePolicy:
+  version: "default"
+  resource: "audit_log"
+  rules:
+    - actions: ["read"]
+      effect: EFFECT_ALLOW
+      roles: ["admin", "court_clerk"]
+    - actions: ["create"]
+      effect: EFFECT_ALLOW
+      roles: ["admin", "attorney", "paralegal", "evidence_specialist"]

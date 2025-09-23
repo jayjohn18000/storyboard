@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional
 from dataclasses import dataclass
 
-from temporalio import workflow
+from temporalio import workflow, activity
 from temporalio.common import RetryPolicy
 
 from services.shared.models.case import Case
@@ -338,12 +338,19 @@ class AIAgentOrchestrationWorkflow:
 
 
 # Activity functions
-@workflow.activity
+@activity.defn
 async def process_evidence_intake(evidence: Evidence, case_mode: str, 
                                 available_cases: List[Case]) -> Dict[str, Any]:
     """Activity to process evidence intake using AI agent."""
     
-    from agents.intake_triage.main import IntakeTriageAgent
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "intake_triage", 
+        "agents/intake-triage/main.py"
+    )
+    intake_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(intake_module)
+    IntakeTriageAgent = intake_module.IntakeTriageAgent
     from services.shared.interfaces.storage import StorageInterface
     from services.shared.security.audit import AuditLogger
     
@@ -363,12 +370,19 @@ async def process_evidence_intake(evidence: Evidence, case_mode: str,
     return result
 
 
-@workflow.activity
+@activity.defn
 async def process_timeline_reconciliation(storyboard: Storyboard, evidence: List[Evidence], 
                                         case_mode: str) -> Dict[str, Any]:
     """Activity to process timeline reconciliation using AI agent."""
     
-    from agents.timeline_reconciliation.main import TimelineReconciliationAgent
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "timeline_reconciliation", 
+        "agents/timeline-reconciliation/main.py"
+    )
+    timeline_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(timeline_module)
+    TimelineReconciliationAgent = timeline_module.TimelineReconciliationAgent
     from services.shared.security.audit import AuditLogger
     
     # Initialize services (in real implementation, these would be injected)
