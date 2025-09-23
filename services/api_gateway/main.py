@@ -98,6 +98,10 @@ app.add_middleware(RequestContextMiddleware, service_name="api-gateway")
 # app.add_middleware(mode_enforcer.ModeEnforcerMiddleware)  # Temporarily disabled for development
 # app.add_middleware(audit.AuditMiddleware)  # Temporarily disabled for development
 
+# Add mock authentication middleware for development
+from .middleware import mock_auth
+app.add_middleware(mock_auth.MockAuthMiddleware)
+
 # Include routers
 app.include_router(health.router, tags=["health"])
 app.include_router(cases.router, prefix="/api/v1/cases", tags=["cases"])

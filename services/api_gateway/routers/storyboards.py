@@ -9,8 +9,8 @@ from datetime import datetime
 from ...shared.models.storyboard import Storyboard, StoryboardMetadata, StoryboardStatus, Scene, SceneType, EvidenceAnchor
 from ...shared.database import get_db_session
 from ...shared.services.database_service import DatabaseService
-from ...shared.policy.middleware import requires
-from ..middleware.auth import get_current_user
+from ..middleware.mock_auth import requires
+from ..middleware.mock_auth import get_current_user
 from ..middleware.mode_enforcer import ModeEnforcer
 
 

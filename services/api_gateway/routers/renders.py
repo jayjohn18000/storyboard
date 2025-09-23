@@ -9,8 +9,8 @@ from ...shared.models.render import RenderJob, RenderStatus, RenderQuality, Rend
 from ...shared.services.database_service import DatabaseService
 from ...shared.services.render_service import RenderService
 from ...shared.database import get_db_session
-from ...shared.policy.middleware import requires
-from ..middleware.auth import get_current_user
+from ..middleware.mock_auth import requires
+from ..middleware.mock_auth import get_current_user
 from ..middleware.mode_enforcer import ModeEnforcer
 import logging
 

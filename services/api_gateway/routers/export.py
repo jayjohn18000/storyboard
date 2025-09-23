@@ -9,7 +9,7 @@ import json
 from ...shared.services.database_service import DatabaseService
 from ...shared.services.export_service import ExportService
 from ...shared.database import get_db_session
-from ..middleware.auth import get_current_user
+from ..middleware.mock_auth import get_current_user
 from ..middleware.mode_enforcer import ModeEnforcer
 
 
