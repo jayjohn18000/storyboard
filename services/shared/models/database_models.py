@@ -42,6 +42,7 @@ class Case(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     case_metadata = Column(JSON, default={})
+    notes = Column(Text)
     
     # Relationships
     creator = relationship("User", back_populates="cases")
