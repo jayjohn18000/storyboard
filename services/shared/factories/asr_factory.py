@@ -10,6 +10,22 @@ class _NoopASR(ASRInterface):
     
     async def transcribe(self, audio_bytes: bytes) -> dict:
         return {"text": "", "confidence": 0.0, "notes": "ASR disabled (NOOP)"}
+    
+    async def transcribe_audio(self, audio_data: bytes, config) -> list:
+        """No-op implementation."""
+        return []
+    
+    async def transcribe_with_diarization(self, audio_data: bytes, config) -> list:
+        """No-op implementation."""
+        return []
+    
+    async def get_supported_languages(self) -> list:
+        """No-op implementation."""
+        return []
+    
+    async def get_available_models(self) -> list:
+        """No-op implementation."""
+        return []
 
 
 class ASRFactory:

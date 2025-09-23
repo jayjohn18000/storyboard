@@ -424,7 +424,7 @@ async def process_timeline_reconciliation(storyboard: Storyboard, evidence: List
     return result_dict
 
 
-@workflow.activity
+@activity.defn
 async def log_ai_processing_event(action: str, entity_id: str, confidence: float, 
                                 success: bool, error: Optional[str] = None) -> None:
     """Activity to log AI processing events."""

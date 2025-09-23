@@ -109,8 +109,9 @@ async def health_check():
     # Check database
     try:
         from ..shared.db.session import get_db
-        async with get_db() as session:
+        async for session in get_db():
             await session.execute("SELECT 1")
+            break
         dependencies["database"] = "ok"
     except Exception as e:
         logger.warning(f"Database health check failed: {e}")
@@ -119,7 +120,8 @@ async def health_check():
     try:
         from ..shared.implementations.event_bus.redis_event_bus import get_event_bus
         event_bus = await get_event_bus()
-        await event_bus.ping()
+        if hasattr(event_bus, 'redis_client') and event_bus.redis_client:
+            await event_bus.redis_client.ping()
         dependencies["redis"] = "ok"
     except Exception as e:
         logger.warning(f"Redis health check failed: {e}")
