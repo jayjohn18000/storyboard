@@ -29,12 +29,12 @@ def add_user():
         cursor = conn.cursor()
         
         # Check if user already exists
-        cursor.execute("SELECT id FROM users WHERE email = %s", ('jaylen.johnson1800@gmail.com',))
+        cursor.execute("SELECT id FROM users WHERE email = %s", ('jaylen.johnson@gmail.com',))
         existing_user = cursor.fetchone()
         
         if existing_user:
             print("✅ User already exists!")
-            print(f"   Email: jaylen.johnson1800@gmail.com")
+            print(f"   Email: jaylen.johnson@gmail.com")
             print(f"   ID: {existing_user[0]}")
             return True
         
@@ -45,7 +45,7 @@ def add_user():
             VALUES (%s, %s, %s, %s, %s, %s, %s)
         """, (
             user_id,
-            'jaylen.johnson1800@gmail.com',
+            'jaylen.johnson@gmail.com',
             'Jaylen Johnson',
             'admin',
             datetime.utcnow(),
@@ -57,7 +57,7 @@ def add_user():
         conn.commit()
         
         print("✅ User created successfully!")
-        print(f"   Email: jaylen.johnson1800@gmail.com")
+        print(f"   Email: jaylen.johnson@gmail.com")
         print(f"   Name: Jaylen Johnson")
         print(f"   Role: admin")
         print(f"   ID: {user_id}")
@@ -75,11 +75,12 @@ def add_user():
 
 
 if __name__ == "__main__":
-    print("Adding user: jaylen.johnson1800@gmail.com (Jaylen Johnson) as admin")
+    print("Adding user: jaylen.johnson@gmail.com (Jaylen Johnson) as admin")
     success = add_user()
     
     if success:
         print("\n🎉 User added successfully!")
         print("Note: This user can now log in to the system.")
+        print("Password: password")
     else:
         print("\n❌ Failed to add user.")
