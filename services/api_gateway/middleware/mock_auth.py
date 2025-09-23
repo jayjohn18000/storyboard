@@ -32,7 +32,7 @@ class MockAuthMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
         
         # Add mock user info to request state
-        request.state.user_id = "mock-user-12345"
+        request.state.user_id = "550e8400-e29b-41d4-a716-446655440000"  # Valid UUID format
         request.state.user_roles = ["admin"]
         request.state.user_permissions = ["*"]  # All permissions
         request.state.user_email = "jaylen.johnson@gmail.com"
@@ -53,7 +53,7 @@ def get_current_user(request: Request) -> str:
     if hasattr(request.state, "user_id"):
         return request.state.user_id
     # Fallback for development
-    return "mock-user-12345"
+    return "550e8400-e29b-41d4-a716-446655440000"
 
 
 def get_user_roles(request: Request) -> list:

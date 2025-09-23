@@ -145,7 +145,7 @@ tickets:
   PF-08:
     title: "Database Schema Reconciliation" 
     priority: "P1"
-    status: "TODO"
+    status: "COMPLETED"
     description: "Fix ORM model/database schema mismatches causing SQL errors"
     acceptance_criteria:
       - "Cases API returns actual data instead of 500 errors"
@@ -162,7 +162,7 @@ tickets:
   PF-09:
     title: "Evidence Service Health Implementation"
     priority: "P2"
-    status: "TODO"
+    status: "COMPLETED"
     description: "Implement proper health/ready endpoints for evidence service"
     acceptance_criteria:
       - "Evidence service responds to /health with liveness info"
@@ -180,7 +180,7 @@ tickets:
   PF-10:
     title: "Complete Service Health Rollout"
     priority: "P2"
-    status: "TODO"
+    status: "COMPLETED"
     description: "Apply health/ready pattern to all remaining services"
     acceptance_criteria:
       - "All services (storyboard, timeline) have /health and /ready endpoints"
@@ -196,7 +196,7 @@ tickets:
   PF-11:
     title: "Temporal Worker Stabilization"
     priority: "P1"
-    status: "TODO"
+    status: "COMPLETED"
     description: "Resolve remaining workflow validation and restart issues"
     acceptance_criteria:
       - "Temporal worker starts and stays running without restart loops"
@@ -213,7 +213,7 @@ tickets:
   PF-12:
     title: "Frontend Integration Testing"
     priority: "P2"
-    status: "TODO"
+    status: "COMPLETED"
     description: "End-to-end testing of frontend → API Gateway → services flow"
     acceptance_criteria:
       - "Frontend can load cases, evidence, storyboards, renders without errors"

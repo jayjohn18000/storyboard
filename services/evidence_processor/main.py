@@ -326,20 +326,6 @@ async def detailed_health_check():
     }
 
 
-@app.get("/ready")
-async def readiness_check():
-    """Readiness check endpoint."""
-    readiness_status = await readiness_checker.is_ready()
-    
-    if not readiness_status["ready"]:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=readiness_status
-        )
-    
-    return readiness_status
-
-
 @app.get("/")
 async def root():
     """Root endpoint."""
