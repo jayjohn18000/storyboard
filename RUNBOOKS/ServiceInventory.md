@@ -38,10 +38,10 @@
 
 ## Health Verification (curl)
 ```bash
-curl -f http://localhost:8000/health
-curl -f http://localhost:8001/health
-curl -f http://localhost:8002/health
-curl -f http://localhost:8003/health
+curl -f http://localhost:8000/health  # API Gateway
+curl -f http://localhost:8001/health  # Evidence Processor
+curl -f http://localhost:8002/health  # Storyboard Service
+curl -f http://localhost:8003/health  # Timeline Compiler
 curl -f http://localhost:8004/health
 ```
 

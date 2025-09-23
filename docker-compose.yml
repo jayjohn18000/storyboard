@@ -89,7 +89,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/services/api-gateway.Dockerfile
     ports:
-      - "8002:8000"
+      - "8000:8000"
     environment:
       - PYTHONPATH=/app
       - OTEL_TRACES_EXPORTER=none
